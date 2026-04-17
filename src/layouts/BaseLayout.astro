@@ -1,0 +1,145 @@
+---
+/**
+ * BaseLayout.astro — Layout principal
+ */
+import Navbar from "../components/Navbar.astro";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+}
+
+const {
+  title,
+  description = "Portal de la comunidad Vacílate la Juventud — Alcaldía de Galapa. Noticias, eventos, oportunidades y emprendimientos para la juventud.",
+  ogImage = "/og-cover.png",
+} = Astro.props;
+
+const siteUrl = import.meta.env.SITE ?? "https://vacilatech-galapa.gov.co";
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).toString();
+---
+
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="canonical" href={canonicalUrl} />
+  <meta name="robots" content="index, follow" />
+
+  <!-- SEO primario -->
+  <title>{title} | Vacílate la Juventud · Alcaldía de Galapa</title>
+  <meta name="description" content={description} />
+  <meta name="author" content="Alcaldía de Galapa" />
+  <meta name="keywords" content="juventud, Galapa, eventos, noticias, becas, emprendimientos, Atlántico, Colombia" />
+
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:url"         content={canonicalUrl} />
+  <meta property="og:title"       content={`${title} | Vacílate la Juventud`} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image"       content={`${siteUrl}${ogImage}`} />
+  <meta property="og:locale"      content="es_CO" />
+  <meta property="og:site_name"   content="Vacílate la Juventud · Galapa" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card"        content="summary_large_image" />
+  <meta name="twitter:title"       content={`${title} | Vacílate la Juventud`} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image"       content={`${siteUrl}${ogImage}`} />
+
+  <!-- Theme / icons -->
+  <meta name="theme-color" content="#4B0082" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+  <!-- Preconnect Google Fonts (ya en global.css pero el preconnect acelera) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <!-- Exponer URL de Strapi al cliente JS -->
+  <script define:vars={{ strapiUrl: import.meta.env.PUBLIC_STRAPI_URL ?? "http://localhost:1337" }}>
+    (window).__STRAPI_URL__ = strapiUrl;
+  </script>
+</head>
+<body>
+  <Navbar />
+  <main id="main-content">
+    <slot />
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container site-footer__inner">
+      <div class="site-footer__brand">
+        <p class="site-footer__name gradient-text">Vacílate la Juventud</p>
+        <p class="site-footer__sub">Alcaldía Municipal de Galapa · Atlántico, Colombia</p>
+      </div>
+      <nav class="site-footer__nav" aria-label="Footer navigation">
+        <a href="/noticias">Noticias</a>
+        <a href="/parchate">Párchate</a>
+        <a href="/oportunidades">Oportunidades</a>
+        <a href="/emprendimientos">Emprendimientos</a>
+        <a href="/politica-privacidad">Política de Privacidad</a>
+      </nav>
+      <p class="site-footer__copy">
+        &copy; {new Date().getFullYear()} Alcaldía de Galapa. Todos los derechos reservados.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
+
+<style is:global>
+/* Offset para el navbar fijo */
+main { padding-top: 72px; }
+
+/* Footer */
+.site-footer {
+  margin-top: 4rem;
+  padding: 2.5rem 0;
+  border-top: 1px solid rgba(179, 157, 219, 0.12);
+  background: rgba(13, 4, 20, 0.8);
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.site-footer__name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.site-footer__sub {
+  font-size: 0.78rem;
+  color: var(--color-text-faint);
+  margin-top: 2px;
+}
+
+.site-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: center;
+}
+
+.site-footer__nav a {
+  font-size: 0.8rem;
+  color: var(--color-text-faint);
+  transition: color 0.2s ease;
+}
+
+.site-footer__nav a:hover { color: var(--color-accent-soft); }
+
+.site-footer__copy {
+  font-size: 0.72rem;
+  color: var(--color-text-faint);
+  opacity: 0.6;
+}
+</style>

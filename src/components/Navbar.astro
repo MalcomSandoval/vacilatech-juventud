@@ -1,0 +1,276 @@
+---
+/**
+ * Navbar.astro — Navegación principal
+ * Vacílate la Juventud · Alcaldía de Galapa
+ */
+const navLinks = [
+  { href: "/",               label: "Inicio"          },
+  { href: "/noticias",       label: "Noticias"        },
+  { href: "/parchate",       label: "Párchate"        },
+  { href: "/oportunidades",  label: "Oportunidades"   },
+  { href: "/emprendimientos",label: "Emprendimientos" },
+];
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="navbar" id="navbar" role="banner">
+  <div class="container navbar__inner">
+
+    <!-- Logo -->
+    <a href="/" class="navbar__logo" aria-label="Vacílate la Juventud - Inicio">
+      <div class="navbar__logo-icon" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <circle cx="16" cy="16" r="16" fill="url(#logo-grad)"/>
+          <path d="M10 10L16 7L22 10V16C22 20 16 24 16 24C16 24 10 20 10 16V10Z" fill="white" opacity="0.9"/>
+          <defs>
+            <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#4B0082"/>
+              <stop offset="1" stop-color="#E040FB"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="navbar__logo-text">
+        <span class="navbar__logo-name">Vacílate</span>
+        <span class="navbar__logo-sub">la Juventud · Galapa</span>
+      </div>
+    </a>
+
+    <!-- Nav principal (desktop) -->
+    <nav class="navbar__nav" aria-label="Menú principal">
+      {navLinks.map(({ href, label }) => (
+        <a
+          href={href}
+          class={`navbar__link ${currentPath === href || (href !== "/" && currentPath.startsWith(href)) ? "navbar__link--active" : ""}`}
+          aria-current={currentPath === href ? "page" : undefined}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+
+    <!-- CTA -->
+    <div class="navbar__actions">
+      <a href="#suscripcion" class="btn btn-accent btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        Suscríbete
+      </a>
+
+      <!-- Burger (mobile) -->
+      <button
+        class="navbar__burger"
+        id="navbar-burger"
+        aria-label="Abrir menú"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+      >
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Menú mobile -->
+  <div class="navbar__mobile" id="mobile-menu" aria-hidden="true" role="navigation" aria-label="Menú móvil">
+    {navLinks.map(({ href, label }) => (
+      <a href={href} class="navbar__mobile-link">{label}</a>
+    ))}
+    <a href="#suscripcion" class="btn btn-accent" style="margin-top: 8px;">Suscríbete</a>
+  </div>
+</header>
+
+<script>
+  // Scroll effect
+  const navbar = document.getElementById("navbar")!;
+  window.addEventListener("scroll", () => {
+    navbar.classList.toggle("navbar--scrolled", window.scrollY > 20);
+  }, { passive: true });
+
+  // Mobile burger
+  const burger = document.getElementById("navbar-burger")!;
+  const menu   = document.getElementById("mobile-menu")!;
+  burger.addEventListener("click", () => {
+    const open = menu.classList.toggle("navbar__mobile--open");
+    burger.setAttribute("aria-expanded", String(open));
+    menu.setAttribute("aria-hidden", String(!open));
+    burger.classList.toggle("navbar__burger--open", open);
+  });
+
+  // Cerrar al hacer clic fuera
+  document.addEventListener("click", (e) => {
+    if (!navbar.contains(e.target as Node)) {
+      menu.classList.remove("navbar__mobile--open");
+      burger.setAttribute("aria-expanded", "false");
+      menu.setAttribute("aria-hidden", "true");
+      burger.classList.remove("navbar__burger--open");
+    }
+  });
+</script>
+
+<style>
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-navbar);
+  padding: 1rem 0;
+  transition: background 0.3s ease, padding 0.3s ease, box-shadow 0.3s ease;
+}
+
+.navbar--scrolled {
+  background: rgba(13, 4, 20, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(179, 157, 219, 0.1);
+  padding: 0.6rem 0;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+}
+
+.navbar__inner {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+/* Logo */
+.navbar__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.navbar__logo-text { display: flex; flex-direction: column; }
+
+.navbar__logo-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  background: linear-gradient(135deg, #CE93D8, #E040FB);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+
+.navbar__logo-sub {
+  font-size: 0.6rem;
+  color: var(--color-text-faint);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+/* Nav links */
+.navbar__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.navbar__link {
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.navbar__link:hover {
+  color: var(--color-accent-soft);
+  background: var(--color-bg-glass);
+}
+
+.navbar__link--active {
+  color: var(--color-accent-soft);
+  background: rgba(224, 64, 251, 0.12);
+  border: 1px solid rgba(224, 64, 251, 0.2);
+}
+
+/* Actions */
+.navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.btn-sm { padding: 0.45rem 1rem; font-size: 0.8rem; }
+
+/* Burger */
+.navbar__burger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.navbar__burger span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--color-accent-soft);
+  border-radius: 2px;
+  transition: all 0.3s ease;
+  transform-origin: center;
+}
+
+.navbar__burger--open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.navbar__burger--open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.navbar__burger--open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* Mobile menu */
+.navbar__mobile {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 1rem 1.25rem;
+  background: rgba(13, 4, 20, 0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(179, 157, 219, 0.1);
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.navbar__mobile--open {
+  max-height: 400px;
+}
+
+.navbar__mobile-link {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.navbar__mobile-link:hover {
+  color: var(--color-accent-soft);
+  background: var(--color-bg-glass);
+}
+
+@media (max-width: 900px) {
+  .navbar__nav { display: none; }
+  .navbar__burger { display: flex; }
+  .navbar__mobile { display: flex; }
+}
+</style>

@@ -1,0 +1,320 @@
+---
+/**
+ * SubscriptionForm.astro — Formulario de suscripción por correo
+ * Vacílate la Juventud · Alcaldía de Galapa
+ *
+ * Maneja:
+ *  1. Captura nombre + email del usuario
+ *  2. POST al endpoint de Astro /api/subscribe (server-side)
+ *     que a su vez llama a Strapi para crear el suscriptor
+ *  3. UI feedback (éxito / error / loading)
+ */
+---
+
+<section class="subscribe-section" id="suscripcion" aria-labelledby="subscribe-title">
+  <div class="container">
+    <div class="subscribe-card glass">
+
+      <!-- Decoración -->
+      <div class="subscribe-card__deco" aria-hidden="true">
+        <div class="subscribe-card__orb subscribe-card__orb--1"></div>
+        <div class="subscribe-card__orb subscribe-card__orb--2"></div>
+      </div>
+
+      <div class="subscribe-card__content">
+        <!-- Icono -->
+        <div class="subscribe-card__icon" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="#CE93D8"/>
+            <polyline points="22,6 12,13 2,6" stroke="#E040FB"/>
+          </svg>
+        </div>
+
+        <!-- Texto -->
+        <div class="subscribe-card__text">
+          <h2 id="subscribe-title" class="subscribe-card__title">
+            Recibe todo lo de <span class="gradient-text">Galapa</span> en tu correo
+          </h2>
+          <p class="subscribe-card__desc">
+            Noticias, eventos, becas y oportunidades para la juventud — directamente en tu bandeja.
+            ¡Sin spam, solo lo que importa!
+          </p>
+        </div>
+
+        <!-- Formulario -->
+        <form
+          class="subscribe-form"
+          id="subscribe-form"
+          novalidate
+          aria-label="Formulario de suscripción"
+        >
+          <div class="subscribe-form__fields">
+            <div class="subscribe-form__field">
+              <label for="sub-nombre" class="sr-only">Tu nombre</label>
+              <input
+                type="text"
+                id="sub-nombre"
+                name="nombre"
+                class="form-input"
+                placeholder="Tu nombre"
+                autocomplete="given-name"
+                required
+                minlength="2"
+                aria-required="true"
+              />
+            </div>
+            <div class="subscribe-form__field">
+              <label for="sub-email" class="sr-only">Tu correo electrónico</label>
+              <input
+                type="email"
+                id="sub-email"
+                name="email"
+                class="form-input"
+                placeholder="tu@correo.com"
+                autocomplete="email"
+                required
+                aria-required="true"
+              />
+            </div>
+            <button
+              type="submit"
+              id="subscribe-submit"
+              class="btn btn-accent subscribe-form__btn"
+              aria-label="Suscribirme"
+            >
+              <span class="subscribe-form__btn-text">Suscribirme</span>
+              <span class="subscribe-form__btn-loader" aria-hidden="true" style="display:none;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim">
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
+          <!-- Mensaje de estado -->
+          <div class="subscribe-form__status" id="subscribe-status" role="alert" aria-live="polite"></div>
+        </form>
+
+        <!-- Contador de suscritos (opcional, alimentado por JS) -->
+        <p class="subscribe-card__social-proof">
+          <span class="subscribe-card__emoji" aria-hidden="true">🔥</span>
+          Únete a los jóvenes de Galapa que ya están suscritos.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const form   = document.getElementById("subscribe-form")   as HTMLFormElement;
+  const status = document.getElementById("subscribe-status") as HTMLDivElement;
+  const submit = document.getElementById("subscribe-submit") as HTMLButtonElement;
+  const btnText   = submit.querySelector(".subscribe-form__btn-text")   as HTMLSpanElement;
+  const btnLoader = submit.querySelector(".subscribe-form__btn-loader") as HTMLSpanElement;
+
+  function setLoading(loading: boolean) {
+    submit.disabled = loading;
+    btnText.style.display   = loading ? "none"  : "";
+    btnLoader.style.display = loading ? "inline" : "none";
+  }
+
+  function showStatus(msg: string, type: "success" | "error") {
+    status.textContent = msg;
+    status.className   = `subscribe-form__status subscribe-form__status--${type}`;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const data = new FormData(form);
+    const nombre = (data.get("nombre") as string).trim();
+    const email  = (data.get("email")  as string).trim();
+
+    setLoading(true);
+    status.textContent = "";
+
+    try {
+      // Llama al endpoint API de Astro (SSR o adapter)
+      // El endpoint internamente hace POST a Strapi
+      const res = await fetch("/api/subscribe", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ nombre, email }),
+      });
+
+      const json = await res.json() as { success: boolean; message?: string };
+
+      if (res.ok && json.success) {
+        showStatus("🎉 ¡Listo! Revisa tu correo para confirmar. Pronto recibirás las mejores noticias de Galapa.", "success");
+        form.reset();
+      } else {
+        showStatus(json.message ?? "Ocurrió un error. Intenta de nuevo.", "error");
+      }
+    } catch {
+      showStatus("No se pudo conectar. Revisa tu internet e intenta de nuevo.", "error");
+    } finally {
+      setLoading(false);
+    }
+  });
+</script>
+
+<style>
+/* ─── Sección ─────────────────────────────────────────────── */
+.subscribe-section {
+  padding: 3rem 0;
+}
+
+/* ─── Card ────────────────────────────────────────────────── */
+.subscribe-card {
+  position: relative;
+  overflow: hidden;
+  padding: 3rem;
+  border-radius: 28px;
+}
+
+/* Decoración orbs */
+.subscribe-card__deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.subscribe-card__orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.4;
+}
+
+.subscribe-card__orb--1 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, #4B0082, transparent);
+  top: -80px;
+  right: -60px;
+}
+
+.subscribe-card__orb--2 {
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, #E040FB, transparent);
+  bottom: -60px;
+  left: 10%;
+  opacity: 0.25;
+}
+
+/* Contenido */
+.subscribe-card__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+}
+
+.subscribe-card__icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(75, 0, 130, 0.3);
+  border: 1px solid rgba(179, 157, 219, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.subscribe-card__title {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin-bottom: 0.5rem;
+}
+
+.subscribe-card__desc {
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* Formulario */
+.subscribe-form { width: 100%; max-width: 560px; }
+
+.subscribe-form__fields {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.subscribe-form__field { flex: 1 1 160px; }
+
+.subscribe-form__btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* Estado */
+.subscribe-form__status {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  text-align: center;
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.75rem;
+  min-height: 2.25rem;
+  transition: all 0.3s ease;
+}
+
+.subscribe-form__status--success {
+  background: rgba(34, 197, 94, 0.12);
+  color: #86EFAC;
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.subscribe-form__status--error {
+  background: rgba(239, 68, 68, 0.12);
+  color: #FCA5A5;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+/* Prueba social */
+.subscribe-card__social-proof {
+  font-size: 0.82rem;
+  color: var(--color-text-faint);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Loading spinner */
+.spin-anim {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Screen reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+@media (max-width: 600px) {
+  .subscribe-card { padding: 2rem 1.25rem; }
+  .subscribe-form__fields { flex-direction: column; }
+  .subscribe-form__btn { width: 100%; justify-content: center; }
+}
+</style>

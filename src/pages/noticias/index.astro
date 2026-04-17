@@ -1,0 +1,276 @@
+---
+/**
+ * noticias/index.astro — Listado completo de noticias
+ * Vacílate la Juventud · Alcaldía de Galapa
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NewsCard from "../../components/NewsCard.astro";
+import { getNoticias } from "../../lib/strapi";
+
+const categorias = ["Todas", "Cultura", "Deporte", "Tecnología", "Salud", "Educación"] as const;
+
+// Demo data fallback
+const demoNews = [
+  { id:1,  attributes:{ titulo:"Taller de Emprendimiento Digital para Jóvenes de Galapa", extracto:"La Alcaldía abre inscripciones para el taller gratuito de negocios digitales.", categoria:"Tecnología" as const, imagen:{data:null}, publicado_en: new Date().toISOString(), es_nuevo:true,  urgente:false, autor:"Oficina de Juventud",     reacciones_me_gusta:34,  reacciones_fuego:18, slug:"taller-emprendimiento-digital", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:2,  attributes:{ titulo:"Festival de Cultura Urbana 'Galapa Vibra' — 3ra Edición", extracto:"Hip-hop, grafiti y breakdance se toman el parque principal.", categoria:"Cultura" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-86400000).toISOString(), es_nuevo:true,  urgente:true,  autor:"Casa de la Cultura",       reacciones_me_gusta:72,  reacciones_fuego:41, slug:"festival-galapa-vibra", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:3,  attributes:{ titulo:"Liga de Fútbol Juvenil Copa Galapa 2025", extracto:"¡Arma tu equipo! La liga inter-barrios abre inscripciones. Sub-17 y sub-20.", categoria:"Deporte" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-2*86400000).toISOString(), es_nuevo:true,  urgente:false, autor:"INDER Galapa",             reacciones_me_gusta:55,  reacciones_fuego:29, slug:"liga-futbol-copa-galapa", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:4,  attributes:{ titulo:"Programa de Salud Mental 'Mente Sana, Galapa Sana'", extracto:"Talleres semanales gratuitos de bienestar emocional para jóvenes entre 14 y 28 años.", categoria:"Salud" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-5*86400000).toISOString(), es_nuevo:false, urgente:false, autor:"Secretaría de Salud",     reacciones_me_gusta:88,  reacciones_fuego:12, slug:"salud-mental-galapa", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:5,  attributes:{ titulo:"Becas ICETEX 2025 — Cupo especial municipios del Atlántico", extracto:"El ICETEX abre convocatoria especial con subsidio del 80% para estudiantes de Galapa.", categoria:"Educación" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-7*86400000).toISOString(), es_nuevo:false, urgente:true,  autor:"Secretaría de Educación", reacciones_me_gusta:120, reacciones_fuego:67, slug:"becas-icetex-atlantico", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:6,  attributes:{ titulo:"Curso de Programación Gratis con Google × Alcaldía", extracto:"En alianza con Google.org, el programa 'Crecimiento Digital' — 100% virtual, 100% gratuito.", categoria:"Tecnología" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-10*86400000).toISOString(), es_nuevo:false, urgente:false, autor:"Oficina TIC",              reacciones_me_gusta:200, reacciones_fuego:95, slug:"programacion-google-alcaldia", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:7,  attributes:{ titulo:"Concurso de Fotografía 'Galapa en Imágenes 2025'", extracto:"Captura la esencia de Galapa. Premios en efectivo y exposición en la alcaldía.", categoria:"Cultura" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-12*86400000).toISOString(), es_nuevo:false, urgente:false, autor:"Casa de la Cultura",       reacciones_me_gusta:65,  reacciones_fuego:33, slug:"concurso-fotografia-galapa", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:8,  attributes:{ titulo:"Torneos de Baloncesto 3×3 en los Barrios", extracto:"La Secretaría de Deportes lleva los torneos de 3×3 a cada barrio de Galapa.", categoria:"Deporte" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-14*86400000).toISOString(), es_nuevo:false, urgente:false, autor:"INDER Galapa",             reacciones_me_gusta:45,  reacciones_fuego:20, slug:"baloncesto-barrios-galapa", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+  { id:9,  attributes:{ titulo:"Vacunación Gratuita Hepatitis B para Jóvenes", extracto:"Campaña de vacunación en el Centro de Salud de Galapa. Trae tu documento de identidad.", categoria:"Salud" as const, imagen:{data:null}, publicado_en: new Date(Date.now()-18*86400000).toISOString(), es_nuevo:false, urgente:true,  autor:"Secretaría de Salud",     reacciones_me_gusta:77,  reacciones_fuego:8,  slug:"vacunacion-hepatitis-galapa", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), publishedAt: new Date().toISOString() }},
+];
+
+let noticias: any[] = [];
+try {
+  const res = await getNoticias(undefined, 1, 20);
+  noticias = res.data;
+} catch (_) {}
+
+const newsDisplay: any[] = noticias.length > 0 ? noticias : demoNews;
+---
+
+<BaseLayout
+  title="Noticias"
+  description="Todas las noticias para la juventud de Galapa — Cultura, Deporte, Tecnología, Salud y Educación."
+>
+  <!-- Hero compacto -->
+  <section class="news-hero">
+    <div class="container news-hero__inner">
+      <div class="news-hero__text">
+        <span class="section-tag">📰 Noticias</span>
+        <h1>Lo que está pasando<br /><span class="gradient-text">en Galapa</span></h1>
+        <p>Mantente al día con todo lo que mueve a la juventud de nuestro municipio.</p>
+      </div>
+      <div class="news-hero__search">
+        <div class="search-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input
+            type="search"
+            id="news-search-input"
+            placeholder="Buscar noticias..."
+            class="search-bar__input"
+            aria-label="Buscar noticias"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 1.5rem;">
+    <div class="container">
+
+      <!-- Filtros por categoría -->
+      <div class="cat-filters" id="cat-filters" role="group" aria-label="Filtrar por categoría">
+        {categorias.map((cat) => (
+          <button
+            class={`cat-filter-btn ${cat === "Todas" ? "cat-filter-btn--active" : ""}`}
+            data-cat={cat}
+            aria-pressed={cat === "Todas" ? "true" : "false"}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <!-- Contador -->
+      <p class="news-count" id="news-count" aria-live="polite">
+        Mostrando <strong id="count-num">{newsDisplay.length}</strong> noticias
+      </p>
+
+      <!-- Grid -->
+      <div class="grid-cards" id="news-grid" aria-label="Listado de noticias">
+        {newsDisplay.map((news: any) => (
+          <NewsCard news={news} />
+        ))}
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state" aria-live="polite" style="display:none;">
+        <span class="empty-state__icon" aria-hidden="true">🔍</span>
+        <h3>Sin resultados</h3>
+        <p>No hay noticias en esta categoría todavía. ¡Pronto habrá más!</p>
+        <button class="btn btn-outline" id="reset-filter">Ver todas las noticias</button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // ── Filtros de categoría ───────────────────────────────────
+  const filterBtns  = document.querySelectorAll<HTMLButtonElement>(".cat-filter-btn");
+  const grid        = document.getElementById("news-grid")!;
+  const emptyState  = document.getElementById("empty-state")!;
+  const countNum    = document.getElementById("count-num")!;
+  const resetBtn    = document.getElementById("reset-filter")!;
+  const searchInput = document.getElementById("news-search-input") as HTMLInputElement;
+
+  let activeFilter = "Todas";
+  let searchQuery  = "";
+
+  function applyFilters() {
+    const cards = grid.querySelectorAll<HTMLElement>("article.news-card");
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const catEl  = card.querySelector(".news-card__cat");
+      const titleEl = card.querySelector(".news-card__title");
+      const cat    = catEl?.textContent?.trim() ?? "";
+      const title  = titleEl?.textContent?.toLowerCase() ?? "";
+
+      const matchCat    = activeFilter === "Todas" || cat === activeFilter;
+      const matchSearch = searchQuery === "" || title.includes(searchQuery.toLowerCase());
+      const show        = matchCat && matchSearch;
+
+      if (show) {
+        card.style.display = "";
+        card.style.opacity = "1";
+        card.style.transform = "translateY(0)";
+        visible++;
+      } else {
+        card.style.opacity = "0";
+        card.style.transform = "translateY(10px)";
+        setTimeout(() => { if (card.style.opacity === "0") card.style.display = "none"; }, 200);
+      }
+    });
+
+    countNum.textContent = String(visible);
+    emptyState.style.display = visible === 0 ? "flex" : "none";
+    grid.style.display = visible === 0 ? "none" : "";
+  }
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.cat!;
+      filterBtns.forEach((b) => {
+        b.classList.toggle("cat-filter-btn--active", b === btn);
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      applyFilters();
+    });
+  });
+
+  searchInput.addEventListener("input", () => {
+    searchQuery = searchInput.value;
+    applyFilters();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    activeFilter = "Todas";
+    searchQuery  = "";
+    searchInput.value = "";
+    filterBtns.forEach((b) => {
+      const isAll = b.dataset.cat === "Todas";
+      b.classList.toggle("cat-filter-btn--active", isAll);
+      b.setAttribute("aria-pressed", String(isAll));
+    });
+    applyFilters();
+  });
+</script>
+
+<style>
+/* Hero */
+.news-hero {
+  background: linear-gradient(180deg, rgba(75,0,130,0.2) 0%, transparent 100%);
+  padding: 3rem 0 2rem;
+  border-bottom: 1px solid rgba(179,157,219,0.1);
+}
+
+.news-hero__inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.news-hero__text h1 { margin: 0.5rem 0; }
+.news-hero__text p  { color: var(--color-text-muted); font-size: 0.95rem; }
+
+/* Barra de búsqueda */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 0.55rem 1rem;
+  min-width: 260px;
+  transition: border-color 0.2s ease;
+}
+
+.search-bar:focus-within {
+  border-color: var(--color-accent-soft);
+  box-shadow: 0 0 0 3px rgba(179,157,219,0.1);
+}
+
+.search-bar svg { color: var(--color-text-faint); flex-shrink: 0; }
+
+.search-bar__input {
+  background: none;
+  border: none;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  outline: none;
+  flex: 1;
+}
+
+.search-bar__input::placeholder { color: var(--color-text-faint); }
+
+/* Filtros */
+.cat-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+.cat-filter-btn {
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cat-filter-btn:hover { border-color: var(--color-accent-soft); color: var(--color-accent-soft); }
+.cat-filter-btn--active { background: rgba(224,64,251,0.15); border-color: rgba(224,64,251,0.4); color: var(--color-accent); }
+
+/* Contador */
+.news-count {
+  font-size: 0.8rem;
+  color: var(--color-text-faint);
+  margin-bottom: 1.5rem;
+}
+.news-count strong { color: var(--color-accent-soft); }
+
+/* Empty */
+.empty-state {
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 4rem 2rem;
+  text-align: center;
+}
+.empty-state__icon { font-size: 3rem; }
+.empty-state h3 { color: var(--color-text); }
+.empty-state p   { color: var(--color-text-muted); }
+
+/* Card transition */
+article.news-card { transition: opacity 0.2s ease, transform 0.2s ease; }
+
+@media (max-width: 768px) {
+  .news-hero__inner { flex-direction: column; align-items: flex-start; }
+  .search-bar { min-width: 100%; }
+}
+</style>

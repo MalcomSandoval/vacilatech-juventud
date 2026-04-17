@@ -1,0 +1,245 @@
+---
+/**
+ * oportunidades/index.astro — Becas, Empleo y Pasantías
+ * Vacílate la Juventud · Alcaldía de Galapa
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SubscriptionForm from "../../components/SubscriptionForm.astro";
+import { getOportunidades } from "../../lib/strapi";
+
+const tipos = ["Todas", "Beca", "Empleo", "Pasantía", "Voluntariado"] as const;
+
+const demoOpps = [
+  { id:1,  titulo:"Beca ICETEX 2025 — Subsidio Municipios Atlántico",       tipo:"Beca",        entidad:"ICETEX",                  fecha_cierre:"2025-05-30", link_postulacion:"https://icetex.gov.co", requisitos:"Ser residente de Galapa. Puntaje ICFES superior a 310. Sin créditos vigentes.", descripcion:"Convocatoria especial con subsidio del 80% del crédito educativo para estudiantes de municipios no certificados del Atlántico. Cubre matrícula y sostenimiento.",     es_nueva:true  },
+  { id:2,  titulo:"Auxiliar Administrativo Alcaldía de Galapa",             tipo:"Empleo",      entidad:"Alcaldía de Galapa",        fecha_cierre:"2025-05-15", link_postulacion:"https://galapa.gov.co/empleo", requisitos:"Mayor de 18 años. Bachiller o técnico. Manejo básico de Office.", descripcion:"Se requiere auxiliar para la Secretaría General. Contrato a término fijo por 6 meses. Salario mínimo más prestaciones.",                                             es_nueva:true  },
+  { id:3,  titulo:"Pasantía en Gestión Ambiental — CAR Atlántico",         tipo:"Pasantía",    entidad:"CAR Atlántico",             fecha_cierre:"2025-06-01", link_postulacion:"https://car-atlantico.gov.co", requisitos:"Estudiante de Ingeniería Ambiental, Biología o afines. Mínimo 5to semestre.", descripcion:"Pasantía de 6 meses en proyectos de recuperación de humedales y gestión de residuos en el municipio. Aval académico reconocido.",                                    es_nueva:true  },
+  { id:4,  titulo:"Beca Minciencias — Jóvenes Investigadores 2025",         tipo:"Beca",        entidad:"Minciencias",               fecha_cierre:"2025-06-15", link_postulacion:"https://minciencias.gov.co", requisitos:"Profesional reciente. Grupo de investigación elegible. Propuesta aprobada.", descripcion:"Programa Nacional de Jóvenes Investigadores. Estímulo mensual de 2.5 SMMLV por 12 meses para desarrollar investigación en un grupo reconocido por Minciencias.",    es_nueva:false },
+  { id:5,  titulo:"Operario de Producción — Fábrica Textil Galapa",         tipo:"Empleo",      entidad:"TextilCol S.A.S.",          fecha_cierre:"2025-05-20", link_postulacion:null, requisitos:"Bachiller. Disponibilidad de lunes a sábado. Sin experiencia requerida.", descripcion:"Se buscan 10 operarios para línea de producción. Turno diurno. Salario mínimo + horas extras + auxilio de transporte.",                                                  es_nueva:false },
+  { id:6,  titulo:"Voluntariado 'Galapa Lee' — Promotores de Lectura",      tipo:"Voluntariado",entidad:"Biblioteca Municipal",       fecha_cierre:"2025-07-01", link_postulacion:"https://galapa.gov.co/biblioteca", requisitos:"Estudiante o profesional. Disponibilidad fines de semana. Amor por la lectura.", descripcion:"Únete a los promotores de lectura en barrios de Galapa. Actividad los sábados de 9am a 12pm. Certificado de voluntariado.",                                       es_nueva:false },
+  { id:7,  titulo:"Beca Colfuturo — Maestría en el Exterior 2025",          tipo:"Beca",        entidad:"Colfuturo",                 fecha_cierre:"2025-08-01", link_postulacion:"https://colfuturo.org", requisitos:"Profesional colombiano. Admisión a posgrado en el extranjero. Experiencia laboral mínima 1 año.", descripcion:"Financiación de hasta $50M para maestrías y doctorados en el exterior con retorno obligatorio al país. Una de las becas más prestigiosas de Colombia.",               es_nueva:false },
+  { id:8,  titulo:"Pasantía Tecnológica — Startup Barranquilla Tech Hub",   tipo:"Pasantía",    entidad:"Barranquilla Tech Hub",     fecha_cierre:"2025-06-10", link_postulacion:"https://btechub.co/pasantias", requisitos:"Estudiante de Ingeniería de Sistemas, Computación o afines. Conocimientos en React o Python.", descripcion:"6 meses trabajando en productos reales de startups del ecosistema tecnológico costeño. Estímulo mensual de $1.2M.",                                              es_nueva:false },
+];
+
+let opps: any[] = [];
+try {
+  const res = await getOportunidades();
+  opps = res.data;
+} catch (_) {}
+
+const oppsDisplay: any[] = opps.length > 0
+  ? opps.map(o => ({ ...o.attributes, id: o.id }))
+  : demoOpps;
+
+const tipoIcon:  { [k:string]: string } = { Beca:"🎓", Empleo:"💼", Pasantía:"🔬", Voluntariado:"🤝" };
+const tipoColor: { [k:string]: string } = { Beca:"#6366F1", Empleo:"#10B981", Pasantía:"#F59E0B", Voluntariado:"#EC4899" };
+const tipoBg:    { [k:string]: string } = { Beca:"rgba(99,102,241,.15)", Empleo:"rgba(16,185,129,.15)", Pasantía:"rgba(245,158,11,.15)", Voluntariado:"rgba(236,72,153,.15)" };
+---
+
+<BaseLayout
+  title="Oportunidades"
+  description="Becas, empleos, pasantías y voluntariados para jóvenes de Galapa — actualizados semanalmente."
+>
+  <!-- Hero -->
+  <section class="opps-hero">
+    <div class="container">
+      <span class="section-tag">🎯 Oportunidades</span>
+      <h1 style="margin:.5rem 0 1rem;">Becas y empleos<br /><span class="gradient-text">para la juventud</span></h1>
+      <p style="color:var(--color-text-muted);max-width:520px;margin-bottom:1.5rem;">
+        Convocatorias seleccionadas especialmente para jóvenes de Galapa.
+        Filtra por tipo y ¡postúlate antes de que cierren!
+      </p>
+
+      <!-- Stats rápidas -->
+      <div class="opps-stats">
+        <div class="opp-stat">
+          <span class="opp-stat__n">{oppsDisplay.filter((o:any)=>o.tipo==="Beca").length}</span>
+          <span class="opp-stat__l">🎓 Becas</span>
+        </div>
+        <div class="opp-stat">
+          <span class="opp-stat__n">{oppsDisplay.filter((o:any)=>o.tipo==="Empleo").length}</span>
+          <span class="opp-stat__l">💼 Empleos</span>
+        </div>
+        <div class="opp-stat">
+          <span class="opp-stat__n">{oppsDisplay.filter((o:any)=>o.tipo==="Pasantía").length}</span>
+          <span class="opp-stat__l">🔬 Pasantías</span>
+        </div>
+        <div class="opp-stat">
+          <span class="opp-stat__n">{oppsDisplay.filter((o:any)=>o.tipo==="Voluntariado").length}</span>
+          <span class="opp-stat__l">🤝 Voluntariados</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:2rem;">
+    <div class="container">
+
+      <!-- Filtros -->
+      <div class="cat-filters" id="tipo-filters" role="group" aria-label="Filtrar por tipo">
+        {tipos.map((t) => (
+          <button
+            class={`cat-filter-btn ${t==="Todas" ? "cat-filter-btn--active" : ""}`}
+            data-tipo={t}
+            aria-pressed={t==="Todas" ? "true" : "false"}
+            style={t!=="Todas" && tipoColor[t] ? `color:${tipoColor[t]}` : ""}
+          >
+            {t!=="Todas" && tipoIcon[t] ? tipoIcon[t] : ""} {t}
+          </button>
+        ))}
+      </div>
+
+      <!-- Grid -->
+      <div class="opps-grid-full" id="opps-grid">
+        {oppsDisplay.map((opp: any) => {
+          const color  = tipoColor[opp.tipo] ?? "#8B5CF6";
+          const bg     = tipoBg[opp.tipo]    ?? "rgba(139,92,246,.15)";
+          const icon   = tipoIcon[opp.tipo]  ?? "📌";
+          const cierre = new Date(opp.fecha_cierre);
+          const diffDays = Math.ceil((cierre.getTime() - Date.now()) / (1000*60*60*24));
+          const cierreStr = cierre.toLocaleDateString("es-CO",{day:"numeric",month:"long",year:"numeric"});
+
+          const deadlineCls  = diffDays <= 7 ? "deadline--urgent" : diffDays <= 14 ? "deadline--warning" : "";
+          const deadlineText = diffDays <= 0 ? "Cerrado" : diffDays <= 7 ? "¡Cierra en " + diffDays + " días!" : "Cierra: " + cierreStr;
+
+          const sideStyle = "background:" + bg + ";border-right:1px solid " + color + "33";
+          const tipoStyle = "color:" + color + ";background:" + color + "18;border:1px solid " + color + "33";
+
+          return (
+            <div class="opp-full-card glass" data-tipo={opp.tipo}>
+              <div class="opp-full-card__side" style={sideStyle}>
+                <span class="opp-full-card__icon" aria-hidden="true">{icon}</span>
+                <span class="opp-full-card__tipo badge" style={tipoStyle}>
+                  {opp.tipo}
+                </span>
+                {opp.es_nueva && <span class="badge badge-new" style="font-size:.65rem;">✦ Nueva</span>}
+              </div>
+
+              <div class="opp-full-card__body">
+                <div class="opp-full-card__header">
+                  <h2 class="opp-full-card__title">{opp.titulo}</h2>
+                  <span class="opp-full-card__entity">{opp.entidad}</span>
+                </div>
+
+                <p class="opp-full-card__desc">{opp.descripcion}</p>
+
+                {opp.requisitos && (
+                  <div class="opp-full-card__req">
+                    <span class="opp-full-card__req-label">📋 Requisitos:</span>
+                    <span class="opp-full-card__req-text">{opp.requisitos}</span>
+                  </div>
+                )}
+
+                <div class="opp-full-card__footer">
+                  <span class={"opp-full-card__deadline " + deadlineCls}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    {deadlineText}
+                  </span>
+                  {opp.link_postulacion ? (
+                    <a href={opp.link_postulacion} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                      Postularme →
+                    </a>
+                  ) : (
+                    <span class="btn btn-ghost" style="cursor:default;opacity:.5;">Consultar presencialmente</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <!-- Empty -->
+      <div id="opps-empty" style="display:none;" class="empty-state">
+        <span aria-hidden="true">🎯</span>
+        <h3>Sin oportunidades en esta categoría</h3>
+        <p>Pronto publicaremos nuevas convocatorias. ¡Suscríbete para no perderte ninguna!</p>
+      </div>
+    </div>
+  </section>
+
+  <SubscriptionForm />
+</BaseLayout>
+
+<script>
+  const filterBtns = document.querySelectorAll("[data-tipo]");
+  const cards      = document.querySelectorAll(".opp-full-card");
+  const emptyEl    = document.getElementById("opps-empty");
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tipo = btn.dataset.tipo!;
+      filterBtns.forEach(b => { b.classList.remove("cat-filter-btn--active"); b.setAttribute("aria-pressed","false"); });
+      btn.classList.add("cat-filter-btn--active");
+      btn.setAttribute("aria-pressed","true");
+
+      let vis = 0;
+      cards.forEach((c) => {
+        const show = tipo === "Todas" || c.dataset.tipo === tipo;
+        c.style.display = show ? "" : "none";
+        if (show) vis++;
+      });
+      emptyEl.style.display = vis === 0 ? "flex" : "none";
+    });
+  });
+</script>
+
+<style>
+.opps-hero {
+  background: linear-gradient(180deg,rgba(75,0,130,.2) 0%,transparent 100%);
+  padding: 3rem 0 2rem;
+  border-bottom: 1px solid rgba(179,157,219,.1);
+}
+
+/* Stats */
+.opps-stats { display:flex; gap:1.5rem; flex-wrap:wrap; }
+.opp-stat   { display:flex; flex-direction:column; align-items:center; background:var(--color-bg-glass); border:1px solid var(--color-border); border-radius:var(--radius-md); padding:.75rem 1.25rem; }
+.opp-stat__n { font-family:var(--font-display); font-size:1.75rem; font-weight:800; background:linear-gradient(135deg,var(--color-accent-soft),var(--color-accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.opp-stat__l { font-size:.78rem; color:var(--color-text-faint); white-space:nowrap; }
+
+/* Filtros */
+.cat-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:1.5rem; }
+.cat-filter-btn { padding:.35rem .9rem; border-radius:var(--radius-full); font-family:var(--font-display); font-size:.8rem; font-weight:600; background:transparent; border:1px solid var(--color-border); color:var(--color-text-muted); cursor:pointer; transition:all .2s; }
+.cat-filter-btn:hover { border-color:var(--btn-color,var(--color-accent-soft)); color:var(--btn-color,var(--color-accent-soft)); }
+.cat-filter-btn--active { background:rgba(224,64,251,.15); border-color:rgba(224,64,251,.4); color:var(--color-accent); }
+
+/* Grid full */
+.opps-grid-full { display:flex; flex-direction:column; gap:1rem; }
+
+/* Card */
+.opp-full-card { display:flex; border-radius:var(--radius-lg); overflow:hidden; transition:transform .25s,box-shadow .25s; }
+.opp-full-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-glow); }
+
+.opp-full-card__side {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  gap:.75rem; padding:1.25rem; min-width:90px;
+  flex-shrink:0;
+}
+.opp-full-card__icon { font-size:2rem; }
+.opp-full-card__tipo { font-size:.65rem !important; text-align:center; }
+
+.opp-full-card__body { flex:1; padding:1.25rem; display:flex; flex-direction:column; gap:.6rem; }
+
+.opp-full-card__header { display:flex; flex-direction:column; gap:.2rem; }
+.opp-full-card__title  { font-size:1rem; font-weight:700; color:var(--color-white); line-height:1.3; }
+.opp-full-card__entity { font-size:.78rem; color:var(--color-accent-soft); font-weight:600; }
+
+.opp-full-card__desc { font-size:.85rem; color:var(--color-text-muted); line-height:1.55; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+
+.opp-full-card__req { display:flex; gap:.4rem; flex-wrap:wrap; }
+.opp-full-card__req-label { font-size:.75rem; color:var(--color-accent-soft); font-weight:600; }
+.opp-full-card__req-text  { font-size:.75rem; color:var(--color-text-faint); }
+
+.opp-full-card__footer { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin-top:auto; padding-top:.5rem; border-top:1px solid rgba(179,157,219,.1); }
+
+.opp-full-card__deadline { display:flex; align-items:center; gap:5px; font-size:.78rem; color:var(--color-text-faint); }
+.deadline--warning { color:#F59E0B; }
+.deadline--urgent  { color:#EF4444; font-weight:700; }
+
+.empty-state { flex-direction:column; align-items:center; gap:.75rem; padding:4rem 2rem; text-align:center; }
+.empty-state span { font-size:3rem; }
+
+@media (max-width:600px) {
+  .opp-full-card__side { min-width:70px; gap:.5rem; }
+  .opp-full-card__icon { font-size:1.5rem; }
+}
+</style>

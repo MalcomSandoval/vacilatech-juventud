@@ -1,0 +1,866 @@
+---
+/**
+ * index.astro — Página de inicio
+ * Vacílate la Juventud · Alcaldía de Galapa
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import NewsCard from "../components/NewsCard.astro";
+import SubscriptionForm from "../components/SubscriptionForm.astro";
+import { getNoticias, getEventos, getOportunidades } from "../lib/strapi";
+
+// ─── Fetch data (SSG con fallback a arrays vacíos) ─────────
+let noticias: Awaited<ReturnType<typeof getNoticias>>["data"] = [];
+let eventos:  Awaited<ReturnType<typeof getEventos>>["data"]  = [];
+let oportunidades: Awaited<ReturnType<typeof getOportunidades>>["data"] = [];
+
+try {
+  const [n, e, o] = await Promise.all([
+    getNoticias(undefined, 1, 6),
+    getEventos(),
+    getOportunidades(),
+  ]);
+  noticias      = n.data;
+  eventos       = e.data.slice(0, 4);
+  oportunidades = o.data.slice(0, 3);
+} catch (_) {
+  // En build sin servidor Strapi, usamos arrays vacíos
+  // Se pueden reemplazar con datos de demostración.
+}
+
+// ─── Datos de demostración si Strapi no está disponible ────
+const demoNews = [
+  {
+    id: 1,
+    attributes: {
+      titulo: "Taller de Emprendimiento Digital para Jóvenes de Galapa",
+      extracto: "La Alcaldía abre inscripciones para el taller gratuito de negocios digitales. Aprende a monetizar tus habilidades en línea.",
+      categoria: "Tecnología" as const,
+      imagen: { data: null },
+      publicado_en: new Date().toISOString(),
+      es_nuevo: true,
+      urgente: false,
+      autor: "Oficina de Juventud",
+      reacciones_me_gusta: 34,
+      reacciones_fuego: 18,
+      slug: "taller-emprendimiento-digital",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      publishedAt: new Date().toISOString(),
+    }
+  },
+  {
+    id: 2,
+    attributes: {
+      titulo: "Festival de Cultura Urbana 'Galapa Vibra' — 3ra Edición",
+      extracto: "Hip-hop, grafiti y breakdance se toman el parque principal. Inscríbete en cualquiera de las categorías y muestra tu talento.",
+      categoria: "Cultura" as const,
+      imagen: { data: null },
+      publicado_en: new Date(Date.now() - 86400000).toISOString(),
+      es_nuevo: true,
+      urgente: true,
+      autor: "Casa de la Cultura",
+      reacciones_me_gusta: 72,
+      reacciones_fuego: 41,
+      slug: "festival-galapa-vibra",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      publishedAt: new Date().toISOString(),
+    }
+  },
+  {
+    id: 3,
+    attributes: {
+      titulo: "Liga de Fútbol Juvenil Copa Galapa 2025",
+      extracto: "¡Arma tu equipo! La liga inter-barrios abre inscripciones. Categorías sub-17 y sub-20.",
+      categoria: "Deporte" as const,
+      imagen: { data: null },
+      publicado_en: new Date(Date.now() - 2 * 86400000).toISOString(),
+      es_nuevo: true,
+      urgente: false,
+      autor: "INDER Galapa",
+      reacciones_me_gusta: 55,
+      reacciones_fuego: 29,
+      slug: "liga-futbol-copa-galapa",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      publishedAt: new Date().toISOString(),
+    }
+  },
+  {
+    id: 4,
+    attributes: {
+      titulo: "Programa de Salud Mental 'Mente Sana, Galapa Sana'",
+      extracto: "Talleres semanales gratuitos de bienestar emocional y manejo del estrés para jóvenes entre 14 y 28 años.",
+      categoria: "Salud" as const,
+      imagen: { data: null },
+      publicado_en: new Date(Date.now() - 5 * 86400000).toISOString(),
+      es_nuevo: false,
+      urgente: false,
+      autor: "Secretaría de Salud",
+      reacciones_me_gusta: 88,
+      reacciones_fuego: 12,
+      slug: "salud-mental-galapa",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      publishedAt: new Date().toISOString(),
+    }
+  },
+  {
+    id: 5,
+    attributes: {
+      titulo: "Becas ICETEX 2025 — Cupo especial municipios del Atlántico",
+      extracto: "El ICETEX abre convocatoria especial con subsidio del 80% para estudiantes de municipios no certificados como Galapa.",
+      categoria: "Educación" as const,
+      imagen: { data: null },
+      publicado_en: new Date(Date.now() - 7 * 86400000).toISOString(),
+      es_nuevo: false,
+      urgente: true,
+      autor: "Secretaría de Educación",
+      reacciones_me_gusta: 120,
+      reacciones_fuego: 67,
+      slug: "becas-icetex-atlantico",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      publishedAt: new Date().toISOString(),
+    }
+  },
+  {
+    id: 6,
+    attributes: {
+      titulo: "Curso de Programación Gratis con Google × Alcaldía",
+      extracto: "En alianza con Google.org, la alcaldía ofrece el programa 'Crecimiento Digital' — 100% virtual, 100% gratuito.",
+      categoria: "Tecnología" as const,
+      imagen: { data: null },
+      publicado_en: new Date(Date.now() - 10 * 86400000).toISOString(),
+      es_nuevo: false,
+      urgente: false,
+      autor: "Oficina TIC",
+      reacciones_me_gusta: 200,
+      reacciones_fuego: 95,
+      slug: "programacion-google-alcaldia",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      publishedAt: new Date().toISOString(),
+    }
+  },
+];
+
+// Usar datos reales si existen, si no los de demo
+const newsDisplay: any[] = noticias.length > 0 ? noticias : demoNews;
+
+// ─── Próximos eventos de ejemplo ───────────────────────────
+const demoEvents = [
+  { titulo: "Párchate Deportivo — Fútbol Playa", fecha: "2025-05-10", categoria: "Deportivo", lugar: "Playa de Galapa" },
+  { titulo: "Noche de Cine al Aire Libre",         fecha: "2025-05-17", categoria: "Cultural",  lugar: "Parque Principal" },
+  { titulo: "Feria del Emprendimiento Joven",       fecha: "2025-05-24", categoria: "Emprendimiento", lugar: "Centro Cívico" },
+  { titulo: "Hackathon Galapa Tech 2025",           fecha: "2025-06-07", categoria: "Académico", lugar: "Biblioteca Municipal" },
+];
+
+const eventsDisplay = eventos.length > 0
+  ? eventos.map(e => ({
+      titulo:    e.attributes.titulo,
+      fecha:     e.attributes.fecha_inicio,
+      categoria: e.attributes.categoria,
+      lugar:     e.attributes.lugar,
+    }))
+  : demoEvents;
+
+// ─── Oportunidades de ejemplo ──────────────────────────────
+const demoOpps = [
+  { titulo: "Beca Ser Pilo Paga Regional 2025", tipo: "Beca",        cierre: "2025-05-30", entidad: "MinEducación"       },
+  { titulo: "Auxiliar Administrativo Alcaldía",  tipo: "Empleo",      cierre: "2025-05-15", entidad: "Alcaldía de Galapa" },
+  { titulo: "Pasantía en Gestión Ambiental",     tipo: "Pasantía",    cierre: "2025-06-01", entidad: "CAR Atlántico"      },
+];
+
+const oppsDisplay = oportunidades.length > 0
+  ? oportunidades.map(o => ({
+      titulo:   o.attributes.titulo,
+      tipo:     o.attributes.tipo,
+      cierre:   o.attributes.fecha_cierre,
+      entidad:  o.attributes.entidad_convocante,
+    }))
+  : demoOpps;
+---
+
+<BaseLayout title="Inicio" description="Portal de la comunidad Vacílate la Juventud — Alcaldía de Galapa. Tu espacio para noticias, eventos, becas y oportunidades.">
+
+  <!-- ════════════════════════════════════════════════════════
+       HERO
+  ══════════════════════════════════════════════════════════ -->
+  <section class="hero" aria-labelledby="hero-title">
+    <!-- Partículas decorativas -->
+    <div class="hero__particles" aria-hidden="true">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div class={`hero__particle hero__particle--${i + 1}`}></div>
+      ))}
+    </div>
+
+    <div class="container hero__content">
+      <div class="hero__text">
+        <span class="hero__eyebrow">
+          <span class="hero__badge-dot" aria-hidden="true"></span>
+          Alcaldía de Galapa · Oficina de Juventud
+        </span>
+
+        <h1 id="hero-title" class="hero__title">
+          Vacílate<br />
+          <span class="gradient-text">la Juventud</span>
+        </h1>
+
+        <p class="hero__desc">
+          Tu portal para mantenerte conectado con todo lo que pasa en
+          <strong>Galapa</strong> — noticias, eventos, becas y emprendimientos
+          diseñados para la nueva generación.
+        </p>
+
+        <div class="hero__cta-group" role="group" aria-label="Acciones principales">
+          <a href="/noticias" class="btn btn-primary hero__cta" id="hero-cta-news">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Ver noticias
+          </a>
+          <a href="/parchate" class="btn btn-accent hero__cta" id="hero-cta-events">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            Párchate
+          </a>
+          <a href="/oportunidades" class="btn btn-outline hero__cta" id="hero-cta-opps">Oportunidades →</a>
+        </div>
+
+        <!-- Stats rápidas -->
+        <div class="hero__stats" aria-label="Estadísticas de la comunidad">
+          <div class="hero__stat">
+            <span class="hero__stat-num">+2K</span>
+            <span class="hero__stat-label">Jóvenes suscritos</span>
+          </div>
+          <div class="hero__stat-divider" aria-hidden="true"></div>
+          <div class="hero__stat">
+            <span class="hero__stat-num">40+</span>
+            <span class="hero__stat-label">Eventos al año</span>
+          </div>
+          <div class="hero__stat-divider" aria-hidden="true"></div>
+          <div class="hero__stat">
+            <span class="hero__stat-num">15+</span>
+            <span class="hero__stat-label">Becas activas</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Imagen hero / ilustración -->
+      <div class="hero__visual" aria-hidden="true">
+        <div class="hero__phone-mockup">
+          <div class="hero__phone-screen">
+            <div class="hero__phone-bar"></div>
+            <div class="hero__phone-card hero__phone-card--1">
+              <div class="hero__phone-card-icon">🎉</div>
+              <div>
+                <div class="hero__phone-card-title">Festival Galapa Vibra</div>
+                <div class="hero__phone-card-sub">Mañana · Parque Principal</div>
+              </div>
+              <span class="badge badge-new" style="font-size:0.6rem;">Nuevo</span>
+            </div>
+            <div class="hero__phone-card hero__phone-card--2">
+              <div class="hero__phone-card-icon">📚</div>
+              <div>
+                <div class="hero__phone-card-title">Beca ICETEX 2025</div>
+                <div class="hero__phone-card-sub">Cierra: 30 Mayo</div>
+              </div>
+              <span class="badge badge-urgent" style="font-size:0.6rem;">⚡ Urgente</span>
+            </div>
+            <div class="hero__phone-card hero__phone-card--3">
+              <div class="hero__phone-card-icon">🚀</div>
+              <div>
+                <div class="hero__phone-card-title">Hackathon Galapa Tech</div>
+                <div class="hero__phone-card-sub">7 Junio · Biblioteca</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Orbs flotantes -->
+        <div class="hero__orb hero__orb--1"></div>
+        <div class="hero__orb hero__orb--2"></div>
+        <div class="hero__orb hero__orb--3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════
+       NOTICIAS RECIENTES
+  ══════════════════════════════════════════════════════════ -->
+  <section class="section" id="noticias" aria-labelledby="noticias-title">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-title">
+          <span class="section-tag">📰 Últimas noticias</span>
+          <h2 id="noticias-title">Lo que está pasando en Galapa</h2>
+        </div>
+        <a href="/noticias" class="btn btn-outline" id="ver-todas-noticias">Ver todas →</a>
+      </div>
+
+      <!-- Filtros de categoría -->
+      <div class="cat-filters" id="cat-filters" role="group" aria-label="Filtrar por categoría">
+        {(["Todas", "Cultura", "Deporte", "Tecnología", "Salud", "Educación"] as const).map((cat) => (
+          <button
+            class={`cat-filter-btn ${cat === "Todas" ? "cat-filter-btn--active" : ""}`}
+            data-cat={cat}
+            aria-pressed={cat === "Todas" ? "true" : "false"}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <!-- Grid de noticias -->
+      <div class="grid-cards news-grid" id="news-grid" aria-label="Listado de noticias">
+        {newsDisplay.map((news: any) => (
+          <NewsCard news={news} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <div class="divider container"></div>
+
+  <!-- ════════════════════════════════════════════════════════
+       PÁRCHATE — Próximos Eventos
+  ══════════════════════════════════════════════════════════ -->
+  <section class="section" id="parchate" aria-labelledby="events-title">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-title">
+          <span class="section-tag">📅 Párchate</span>
+          <h2 id="events-title">Próximos eventos en Galapa</h2>
+        </div>
+        <a href="/parchate" class="btn btn-outline" id="ver-todos-eventos">Ver calendario →</a>
+      </div>
+
+      <div class="events-list" role="list" aria-label="Lista de próximos eventos">
+        {eventsDisplay.map((ev, i) => {
+          const date = new Date(ev.fecha);
+          const month = date.toLocaleString("es-CO", { month: "short" }).toUpperCase();
+          const day   = date.getDate();
+          const catColors: { [k: string]: string } = {
+            Cultural: "#EC4899", Deportivo: "#10B981",
+            Académico: "#6366F1", Emprendimiento: "#F59E0B", Otro: "#8B5CF6"
+          };
+          const color = catColors[ev.categoria] ?? "#8B5CF6";
+          return (
+            <div class="event-item" role="listitem" style={`animation-delay: ${i * 0.08}s`}>
+              <div class="event-item__date" aria-label={date.toLocaleDateString("es-CO")}>
+                <span class="event-item__month">{month}</span>
+                <span class="event-item__day">{day}</span>
+              </div>
+              <div class="event-item__line" style={`background: ${color}`} aria-hidden="true"></div>
+              <div class="event-item__info">
+                <h3 class="event-item__title">{ev.titulo}</h3>
+                <div class="event-item__meta">
+                  <span style={`color: ${color}; font-size: 0.75rem; font-weight: 600;`}>{ev.categoria}</span>
+                  <span class="event-item__place">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    {ev.lugar}
+                  </span>
+                </div>
+              </div>
+              <a href={`/parchate`} class="btn btn-ghost event-item__cta" aria-label={`Ver detalles de ${ev.titulo}`}>
+                Ver →
+              </a>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <div class="divider container"></div>
+
+  <!-- ════════════════════════════════════════════════════════
+       OPORTUNIDADES
+  ══════════════════════════════════════════════════════════ -->
+  <section class="section" id="oportunidades-section" aria-labelledby="opps-title">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-title">
+          <span class="section-tag">🎯 Oportunidades</span>
+          <h2 id="opps-title">Becas y empleos para jóvenes</h2>
+        </div>
+        <a href="/oportunidades" class="btn btn-outline" id="ver-oportunidades">Ver más →</a>
+      </div>
+
+      <div class="opps-grid" role="list" aria-label="Lista de oportunidades">
+        {oppsDisplay.map((opp) => {
+          const tipoIcon: { [k: string]: string } = {
+            Beca: "🎓", Empleo: "💼", Pasantía: "🔬", Voluntariado: "🤝"
+          };
+          const tipoColor: { [k: string]: string } = {
+            Beca: "#6366F1", Empleo: "#10B981", Pasantía: "#F59E0B", Voluntariado: "#EC4899"
+          };
+          const icon  = tipoIcon[opp.tipo]  ?? "📌";
+          const color = tipoColor[opp.tipo] ?? "#8B5CF6";
+          const cierre = new Date(opp.cierre).toLocaleDateString("es-CO", { day: "numeric", month: "long" });
+          return (
+            <div class="opp-card glass" role="listitem">
+              <div class="opp-card__header">
+                <span class="opp-card__icon" aria-hidden="true">{icon}</span>
+                <span class="opp-card__type" style={`color: ${color}; background: ${color}18; border: 1px solid ${color}33;`}>
+                  {opp.tipo}
+                </span>
+              </div>
+              <h3 class="opp-card__title">{opp.titulo}</h3>
+              <div class="opp-card__meta">
+                <span class="opp-card__entity">{opp.entidad}</span>
+                <span class="opp-card__deadline">⏰ Cierra: {cierre}</span>
+              </div>
+              <a href="/oportunidades" class="btn btn-primary opp-card__btn">Ver más →</a>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════
+       SUSCRIPCIÓN
+  ══════════════════════════════════════════════════════════ -->
+  <SubscriptionForm />
+
+</BaseLayout>
+
+<!-- Filtro client-side de noticias por categoría -->
+<script>
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>(".cat-filter-btn");
+  const newsCards  = document.querySelectorAll<HTMLElement>(".news-card");
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cat = btn.dataset.cat!;
+
+      // Actualizar botones activos
+      filterBtns.forEach((b) => {
+        b.classList.toggle("cat-filter-btn--active", b === btn);
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+
+      // Filtrar cards con animación
+      newsCards.forEach((card) => {
+        const article = card.closest("article") ?? card;
+        const cardCat = article.querySelector(".news-card__cat")?.textContent?.trim();
+        const show = cat === "Todas" || cardCat === cat;
+
+        if (show) {
+          article.style.display = "";
+          requestAnimationFrame(() => {
+            article.style.opacity = "1";
+            article.style.transform = "translateY(0)";
+          });
+        } else {
+          article.style.opacity = "0";
+          article.style.transform = "translateY(12px)";
+          setTimeout(() => { if (article.style.opacity === "0") article.style.display = "none"; }, 250);
+        }
+      });
+    });
+  });
+</script>
+
+<style>
+/* ── HERO ─────────────────────────────────────────────────── */
+.hero {
+  min-height: calc(100vh - 72px);
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  padding: 4rem 0 2rem;
+}
+
+.hero__particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero__particle {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 64, 251, 0.3), transparent);
+  animation: float 4s ease-in-out infinite;
+}
+
+.hero__particle--1 { width: 8px;  height: 8px;  top: 15%;  left: 8%;   animation-delay: 0s;  }
+.hero__particle--2 { width: 12px; height: 12px; top: 70%;  left: 15%;  animation-delay: 1s;  }
+.hero__particle--3 { width: 6px;  height: 6px;  top: 40%;  right: 12%; animation-delay: 2s;  }
+.hero__particle--4 { width: 10px; height: 10px; top: 80%;  right: 25%; animation-delay: 0.5s;}
+.hero__particle--5 { width: 4px;  height: 4px;  top: 25%;  right: 40%; animation-delay: 1.5s;}
+.hero__particle--6 { width: 14px; height: 14px; bottom: 20%; left: 40%; animation-delay: 2.5s;}
+
+.hero__content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+/* Texto */
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-soft);
+  margin-bottom: 1rem;
+}
+
+.hero__badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px var(--color-accent);
+  animation: pulse-green 1.5s ease-in-out infinite;
+}
+
+.hero__title {
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 1.25rem;
+}
+
+.hero__desc {
+  font-size: 1.1rem;
+  color: var(--color-text-muted);
+  max-width: 480px;
+  margin-bottom: 2rem;
+  line-height: 1.65;
+}
+
+.hero__desc strong { color: var(--color-accent-soft); font-weight: 600; }
+
+.hero__cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+
+.hero__cta { font-size: 0.95rem; padding: 0.7rem 1.5rem; }
+
+/* Stats */
+.hero__stats {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.hero__stat { text-align: center; }
+
+.hero__stat-num {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--color-accent-soft), var(--color-accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero__stat-label {
+  font-size: 0.72rem;
+  color: var(--color-text-faint);
+  display: block;
+  white-space: nowrap;
+}
+
+.hero__stat-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--color-border);
+}
+
+/* Visual / Phone mockup */
+.hero__visual {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 480px;
+}
+
+.hero__phone-mockup {
+  width: 240px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 28px;
+  padding: 16px;
+  box-shadow: var(--shadow-card), var(--shadow-glow);
+  position: relative;
+  z-index: 2;
+  animation: float 5s ease-in-out infinite;
+}
+
+.hero__phone-screen { display: flex; flex-direction: column; gap: 10px; }
+
+.hero__phone-bar {
+  width: 60px;
+  height: 5px;
+  background: var(--color-border);
+  border-radius: 3px;
+  margin: 0 auto 8px;
+}
+
+.hero__phone-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.2s ease;
+}
+
+.hero__phone-card:hover { transform: scale(1.02); }
+
+.hero__phone-card-icon { font-size: 1.25rem; flex-shrink: 0; }
+
+.hero__phone-card-title {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100px;
+}
+
+.hero__phone-card-sub {
+  font-size: 0.62rem;
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+
+/* Orbs decorativos */
+.hero__orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(50px);
+  pointer-events: none;
+}
+
+.hero__orb--1 {
+  width: 200px; height: 200px;
+  background: rgba(75, 0, 130, 0.5);
+  top: 20%; right: 5%;
+}
+.hero__orb--2 {
+  width: 150px; height: 150px;
+  background: rgba(224, 64, 251, 0.25);
+  bottom: 15%; right: 20%;
+}
+.hero__orb--3 {
+  width: 100px; height: 100px;
+  background: rgba(107, 33, 168, 0.3);
+  top: 60%; left: 10%;
+}
+
+/* ── Filtros de categorías ───────────────────────────────── */
+.cat-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 1.75rem;
+}
+
+.cat-filter-btn {
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-full);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cat-filter-btn:hover {
+  border-color: var(--color-accent-soft);
+  color: var(--color-accent-soft);
+}
+
+.cat-filter-btn--active {
+  background: rgba(224, 64, 251, 0.15);
+  border-color: rgba(224, 64, 251, 0.4);
+  color: var(--color-accent);
+}
+
+/* News grid transitions */
+.news-card {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* ── Eventos ─────────────────────────────────────────────── */
+.events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.event-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(179, 157, 219, 0.1);
+  animation: fadeInUp 0.4s ease both;
+  transition: background 0.15s ease;
+  border-radius: var(--radius-md);
+}
+
+.event-item:hover { background: var(--color-bg-glass); padding-left: 0.75rem; padding-right: 0.75rem; }
+
+.event-item__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.event-item__month {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.event-item__day {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--color-white);
+  line-height: 1;
+}
+
+.event-item__line {
+  width: 3px;
+  height: 40px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.event-item__info { flex: 1; min-width: 0; }
+
+.event-item__title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.event-item__place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--color-text-faint);
+}
+
+/* ── Oportunidades ──────────────────────────────────────── */
+.opps-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.opp-card {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.opp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-glow);
+}
+
+.opp-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.opp-card__icon { font-size: 1.75rem; }
+
+.opp-card__type {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.opp-card__title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.opp-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.opp-card__entity {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.opp-card__deadline {
+  font-size: 0.75rem;
+  color: var(--color-warning);
+  font-weight: 500;
+}
+
+.opp-card__btn { align-self: flex-start; font-size: 0.8rem; }
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .hero__content { grid-template-columns: 1fr; text-align: center; }
+  .hero__visual  { display: none; }
+  .hero__desc    { margin: 0 auto 2rem; }
+  .hero__cta-group { justify-content: center; }
+  .hero__stats   { justify-content: center; }
+}
+</style>
